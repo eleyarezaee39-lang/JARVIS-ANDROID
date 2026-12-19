@@ -2,6 +2,7 @@ package com.jarvis.assistant
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
@@ -34,6 +35,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var messageInput: EditText
     private lateinit var sendButton: Button
     private lateinit var subtitleText: TextView
+    private lateinit var avatarText: TextView
+    private lateinit var settingsButton: Button
     private var speechRecognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
@@ -51,6 +54,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         modelButton = findViewById(R.id.modelButton)
         modelText = findViewById(R.id.modelText)
         subtitleText = findViewById(R.id.subtitleText)
+        avatarText = findViewById(R.id.avatarText)
+        settingsButton = findViewById(R.id.settingsButton)
+        restoreAvatar()
         messageInput = findViewById(R.id.messageInput)
         sendButton = findViewById(R.id.sendButton)
         textToSpeech = TextToSpeech(this, this)
@@ -65,6 +71,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             statusText.text = "راه‌اندازی موتور ناموفق بود"
         }
 
+        settingsButton.setOnClickListener { showJarvisSettings() }
         listenButton.setOnClickListener { checkPermissionAndListen() }
         sendButton.setOnClickListener {
             val message = messageInput.text.toString().trim()
@@ -76,6 +83,44 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         modelButton.setOnClickListener { chooseLocalModel() }
         refreshModelStatus()
+    }
+
+
+    private fun restoreAvatar() {
+        val female = getSharedPreferences("jarvis_settings", MODE_PRIVATE).getBoolean("female_avatar", false)
+        avatarText.text = if (female) "👩🏻‍🚀" else "👨🏻‍🚀"
+    }
+
+    private fun showJarvisSettings() {
+        val items = arrayOf("انتخاب آواتار زن یا مرد", "زبان گفتار فارسی / English", "سرعت گفتار", "پاک‌کردن حافظه گفتگوی فعلی", "توقف فوری صدا")
+        AlertDialog.Builder(this).setTitle("تنظیمات JARVIS").setItems(items) { _, index ->
+            when (index) {
+                0 -> AlertDialog.Builder(this).setTitle("انتخاب ظاهر دستیار")
+                    .setSingleChoiceItems(arrayOf("مرد", "زن"), if (avatarText.text.toString().contains("👩")) 1 else 0) { dialog, choice ->
+                        val female = choice == 1
+                        getSharedPreferences("jarvis_settings", MODE_PRIVATE).edit().putBoolean("female_avatar", female).apply()
+                        avatarText.text = if (female) "👩🏻‍🚀" else "👨🏻‍🚀"
+                        dialog.dismiss()
+                    }.setNegativeButton("بستن", null).show()
+                1 -> AlertDialog.Builder(this).setTitle("زبان گفتار")
+                    .setItems(arrayOf("فارسی", "English")) { _, choice ->
+                        val locale = if (choice == 0) Locale("fa", "IR") else Locale.US
+                        val result = textToSpeech?.setLanguage(locale)
+                        getSharedPreferences("jarvis_settings", MODE_PRIVATE).edit().putString("speech_language", if (choice == 0) "fa" else "en").apply()
+                        subtitleText.text = if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) "زبان انتخابی در موتور گفتار گوشی نصب نیست." else "زبان گفتار تغییر کرد."
+                    }.setNegativeButton("لغو", null).show()
+                2 -> AlertDialog.Builder(this).setTitle("سرعت گفتار")
+                    .setItems(arrayOf("آهسته", "عادی", "سریع")) { _, choice ->
+                        val rate = when (choice) { 0 -> 0.85f; 2 -> 1.2f; else -> 1.0f }
+                        textToSpeech?.setSpeechRate(rate)
+                        getSharedPreferences("jarvis_settings", MODE_PRIVATE).edit().putFloat("speech_rate", rate).apply()
+                    }.setNegativeButton("لغو", null).show()
+                3 -> AlertDialog.Builder(this).setMessage("تاریخچه گفتگوی فعلی پاک شود؟")
+                    .setPositiveButton("پاک کن") { _, _ -> conversation.clear(); answerText.text = "حافظه گفتگوی فعلی پاک شد." }
+                    .setNegativeButton("لغو", null).show()
+                4 -> { speechRecognizer?.cancel(); textToSpeech?.stop(); statusText.text = "⏹  صوت متوقف شد" }
+            }
+        }.setNegativeButton("بستن", null).show()
     }
 
     private fun chooseLocalModel() {
