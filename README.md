@@ -1,58 +1,45 @@
 # JARVIS-ANDROID
 
-A Persian-first Android assistant for the Honor 90 Lite and compatible Android devices.
+A Persian-first Android assistant for Honor 90 Lite and compatible ARM64 Android devices.
 
-## Project goal
+## Project direction
 
-Build a capable, voice-first Persian assistant with a JARVIS-inspired interface. The project is **free-first**: no subscription and no paid AI API are required by the intended architecture.
+JARVIS is designed to be free-first: local inference, no subscription, and no paid AI API. After a compatible model is copied to the phone, text generation runs on-device.
 
-## Current working milestone (0.2.0)
+## Implemented in the current development branch
 
-- Persian voice input using Android SpeechRecognizer (availability and offline support depend on the device speech service).
-- Persian spoken responses using Android TextToSpeech (a Persian voice package may need to be installed).
-- Futuristic dark JARVIS interface.
-- Basic device skills: time/date, battery level, opening Wi-Fi/Bluetooth/system settings, camera, and web search.
-- Microphone starts only after the user taps the talk button.
+- Persian speech input through Android SpeechRecognizer and spoken replies through Android TextToSpeech (language support depends on installed Android services).
+- Basic device skills: time/date, battery, Wi-Fi/Bluetooth/system settings, camera intent, and web search.
+- Manual import of a GGUF model into app-private storage, with file signature validation.
+- Native Android JNI bridge to the open-source llama.cpp runtime, configured for ARM64 CPU inference.
+- Local prompt generation with a bounded 2K context and token batches sized for mobile memory.
+- Model weights are not bundled in the APK.
 
-This milestone is a prototype. It does **not** yet contain a conversational language model, always-on wake-word detection, camera understanding, or long-term memory.
+**Build verification is pending for the native llama.cpp integration.** A successful previous APK build predates this native runtime commit. The current Actions run must pass before this revision can be called installable.
 
-## Free, offline-first AI architecture
+## Model compatibility
 
-1. **Local model runtime:** run an open-weight, quantized language model on the phone. No paid inference API and no embedded API key.
-2. **Model download:** offer a user-initiated download of a compatible model, show its storage size, and allow deletion. Model weights are separate from the APK so the installer stays small.
-3. **Assistant engine:** keep model inference behind an interface so the Android UI and device skills do not depend on one model vendor.
-4. **Skill router:** use explicit, permission-checked Android intents for supported actions. Ask for confirmation before sensitive actions.
-5. **Speech:** keep speech recognition and speech output replaceable; true offline speech depends on installed Android language packs or a separately bundled open-source engine.
-6. **Optional online tools:** web search may use public/free endpoints when available, but availability and rate limits are not guaranteed. Core chat should remain usable offline after the model is downloaded.
+The app currently expects the user to select a compatible GGUF file. Prefer a small instruct/chat model that supports Persian and fits available memory. A 1B–3B quantized model is only an evaluation target for an 8 GB phone, not a guarantee: actual RAM use, speed, heat, battery impact, tokenizer/chat-template behavior, and model quality must be tested on the Honor 90 Lite.
 
-### Device constraints
+The initial inference bridge uses a simple Persian assistant prompt. Model-specific chat-template handling and a curated model download/catalog are follow-up work. Do not assume every GGUF file is a chat model or that every open-weight model has unrestricted licensing.
 
-The target device is an Honor 90 Lite with 8 GB RAM. A small quantized model (initially in the 1B–3B range) is the practical evaluation target, not a promise of desktop-class performance. Actual speed, memory use, heat, battery drain, ABI compatibility, and model quality must be measured on the phone before choosing a default model.
+## Build
 
-## Roadmap
+GitHub Actions builds a debug APK for ARM64. The native build requires Android SDK 36, NDK 29.0.13113456, CMake 3.31.6, JDK 17, and Gradle 8.13. The llama.cpp source is pinned as a Git submodule.
 
-- [x] Native Android project and CI debug build.
-- [x] Persian voice input/output and basic device skills.
-- [ ] Add a real on-device model runtime and model lifecycle (download, storage check, load/unload).
-- [ ] Connect model replies to a safe skill router.
-- [ ] Improve Persian offline speech recognition and wake phrase with explicit opt-in and a persistent notification.
-- [ ] Add optional camera understanding with explicit permission.
-- [ ] Add user-controlled local memory with clear reset and privacy controls.
+## Next steps
 
-## Build and install
-
-GitHub Actions builds a debug APK and uploads it as an artifact for 14 days. Open the Actions tab, select the latest successful Android build, and download the `JARVIS-ANDROID-debug-apk` artifact.
-
-Requirements: Android Studio, Android SDK 35, JDK 17.
+- Verify the native CI build and fix any NDK/CMake/API incompatibilities.
+- Test model loading and Persian generation on the physical Honor 90 Lite.
+- Add a curated model selector/download flow with size and storage checks.
+- Improve chat-template support, conversation persistence, and inference cancellation.
+- Connect the model to a permission-checked skill router; sensitive actions must require confirmation.
+- Add offline wake phrase only with explicit opt-in and a persistent foreground notification.
+- Add optional camera understanding and user-controlled local memory.
 
 ## Privacy and safety
 
-- Microphone access is requested at runtime and starts only after user interaction in the current prototype.
-- No AI provider API key is embedded in the Android application.
-- Model files are stored on-device; the user should be able to remove them.
-- Do not commit API keys, passwords, or personal tokens.
-- Calls, messages, payments, unlocking, and other sensitive actions must require explicit user confirmation.
-
-## License and model weights
-
-The application code and each selected model have separate licenses. Before bundling or downloading any model, verify its license, redistribution terms, and commercial-use restrictions. Do not assume every open-weight model is unrestricted.
+- Microphone access starts only after the user taps the talk button.
+- Model files are stored in app-private storage and can be removed by uninstalling the app.
+- No AI API key is embedded in the APK.
+- Device actions must be limited to explicit, permission-checked Android intents. Calls, messages, payments, and other sensitive actions require confirmation.
