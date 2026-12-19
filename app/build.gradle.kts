@@ -2,26 +2,26 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
-
 android {
     namespace = "com.jarvis.assistant"
-    compileSdk = 35
-
+    compileSdk = 36
+    ndkVersion = "29.0.13113456"
     defaultConfig {
         applicationId = "com.jarvis.assistant"
-        minSdk = 26
+        minSdk = 33
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
-
+    externalNativeBuild {
+        cmake { path("src/main/cpp/CMakeLists.txt"); version = "3.31.6" }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")

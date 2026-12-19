@@ -22,6 +22,7 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.concurrent.thread
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var statusText: TextView
@@ -33,6 +34,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var speechRecognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
+    private var localEngine: LocalLlamaEngine? = null
+    private var modelReady = false
+    private var aiBusy = false
+    private val conversation = ArrayList<Pair<String, String>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +49,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         modelText = findViewById(R.id.modelText)
         subtitleText = findViewById(R.id.subtitleText)
         textToSpeech = TextToSpeech(this, this)
+
+        try {
+            localEngine = LocalLlamaEngine()
+            statusText.text = "موتور هوش مصنوعی آماده است"
+        } catch (e: UnsatisfiedLinkError) {
+            statusText.text = "موتور محلی در این نسخه در دسترس نیست"
+            answerText.text = "کتابخانه پردازش محلی بارگذاری نشد. نسخه بعدی Build را بررسی کن."
+        } catch (e: Exception) {
+            statusText.text = "راه‌اندازی موتور ناموفق بود"
+        }
+
         listenButton.setOnClickListener { checkPermissionAndListen() }
         modelButton.setOnClickListener { chooseLocalModel() }
         refreshModelStatus()
@@ -66,26 +82,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_MODEL || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
-        statusText.text = "در حال بررسی فایل مدل..."
+        statusText.text = "در حال وارد کردن مدل..."
         modelButton.isEnabled = false
+        modelReady = false
 
-        Thread {
+        thread(name = "jarvis-model-import") {
+            var temp: File? = null
             var imported: File? = null
             var error: String? = null
             try {
                 val displayName = queryDisplayName(uri) ?: "jarvis-model.gguf"
-                if (!displayName.lowercase(Locale.ROOT).endsWith(".gguf")) {
-                    throw IllegalArgumentException("فایل انتخاب‌شده پسوند GGUF ندارد.")
+                require(displayName.lowercase(Locale.ROOT).endsWith(".gguf")) {
+                    "فایل انتخاب‌شده پسوند GGUF ندارد."
                 }
                 val modelsDir = File(filesDir, "models").apply { mkdirs() }
                 val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_")
                 var target = File(modelsDir, safeName)
                 if (target.exists()) target = File(modelsDir, "${target.nameWithoutExtension}-${System.currentTimeMillis()}.gguf")
-                val temp = File(modelsDir, "${target.name}.part")
+                temp = File(modelsDir, "${target.name}.part")
 
                 contentResolver.openInputStream(uri).use { input ->
                     requireNotNull(input) { "امکان خواندن فایل انتخاب‌شده وجود ندارد." }
-                    FileOutputStream(temp).use { output ->
+                    FileOutputStream(temp!!).use { output ->
                         val header = ByteArray(4)
                         var read = 0
                         while (read < 4) {
@@ -93,34 +111,55 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             if (count < 0) break
                             read += count
                         }
-                        if (read != 4 || String(header, Charsets.US_ASCII) != "GGUF") {
-                            throw IllegalArgumentException("این فایل یک مدل معتبر GGUF نیست.")
+                        require(read == 4 && String(header, Charsets.US_ASCII) == "GGUF") {
+                            "این فایل یک مدل معتبر GGUF نیست."
                         }
                         output.write(header)
                         input.copyTo(output)
                     }
                 }
-                if (!temp.renameTo(target)) {
-                    temp.copyTo(target, overwrite = true)
-                    temp.delete()
+                if (!temp!!.renameTo(target)) {
+                    temp!!.copyTo(target, overwrite = true)
+                    temp!!.delete()
                 }
                 imported = target
             } catch (e: Exception) {
+                temp?.delete()
                 error = e.message ?: "وارد کردن مدل ناموفق بود."
             }
 
-            runOnUiThread {
-                modelButton.isEnabled = true
-                if (imported != null) {
-                    modelText.text = "مدل ذخیره شد: ${imported!!.name} (${formatBytes(imported!!.length())})"
-                    statusText.text = "فایل مدل آماده است"
-                    answerText.text = "مدل به حافظه خصوصی برنامه منتقل شد. اتصال موتور اجرای مدل در مرحله بعد انجام می‌شود."
-                } else {
+            val modelFile = imported
+            if (modelFile != null) {
+                val result = try {
+                    localEngine?.loadModel(modelFile.absolutePath) ?: "کتابخانه موتور محلی بارگذاری نشده است."
+                } catch (e: Exception) {
+                    e.message ?: "بارگذاری مدل با خطا روبه‌رو شد."
+                } catch (e: UnsatisfiedLinkError) {
+                    "کتابخانه native موتور هوش مصنوعی در دسترس نیست."
+                }
+                runOnUiThread {
+                    modelButton.isEnabled = true
+                    if (result == "OK") {
+                        modelReady = true
+                        conversation.clear()
+                        modelText.text = "مدل فعال: ${modelFile.name} (${formatBytes(modelFile.length())})"
+                        statusText.text = "هوش مصنوعی محلی آماده است"
+                        answerText.text = "مدل روی گوشی بارگذاری شد. حالا می‌تونی به فارسی با من گفتگو کنی؛ پاسخ‌ها روی خود گوشی تولید می‌شوند."
+                        speak(answerText.text.toString())
+                    } else {
+                        modelText.text = "مدل ذخیره شد اما فعال نشد"
+                        statusText.text = "بارگذاری مدل ناموفق بود"
+                        answerText.text = result
+                    }
+                }
+            } else {
+                runOnUiThread {
+                    modelButton.isEnabled = true
                     statusText.text = "ورود مدل انجام نشد"
                     answerText.text = error ?: "خطای ناشناخته"
                 }
             }
-        }.start()
+        }
     }
 
     private fun queryDisplayName(uri: Uri): String? {
@@ -138,7 +177,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun refreshModelStatus() {
         val modelsDir = File(filesDir, "models")
         val model = modelsDir.listFiles()?.firstOrNull { it.isFile && it.extension.equals("gguf", true) }
-        modelText.text = if (model == null) "هنوز مدلی وارد نشده است" else "مدل ذخیره‌شده: ${model.name} (${formatBytes(model.length())})"
+        modelText.text = if (model == null) "هنوز مدلی وارد نشده است؛ فایل GGUF را انتخاب کن."
+        else "مدل ذخیره‌شده: ${model.name} (${formatBytes(model.length())})؛ برای فعال‌سازی دوباره انتخابش کن."
     }
 
     private fun formatBytes(bytes: Long): String = when {
@@ -148,8 +188,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun checkPermissionAndListen() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_AUDIO)
             return
         }
@@ -174,6 +213,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     listenButton.isEnabled = true
                 }
                 override fun onResults(results: Bundle?) {
+                    listenButton.isEnabled = true
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     if (spoken.isNullOrBlank()) reply("متوجه نشدم. دوباره بگو.")
                     else {
@@ -206,8 +246,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             text.contains("باتری") -> {
                 val battery = getSystemService(BATTERY_SERVICE) as BatteryManager
-                val level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                reply("شارژ باتری $level درصد است.")
+                reply("شارژ باتری ${battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)} درصد است.")
             }
             text.contains("وای فای") || text.contains("وای‌فای") -> openSettings("تنظیمات وای‌فای", Intent(android.provider.Settings.ACTION_WIFI_SETTINGS))
             text.contains("بلوتوث") -> openSettings("تنظیمات بلوتوث", Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
@@ -216,14 +255,49 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text.startsWith("جستجو ") || text.startsWith("بگرد ") -> {
                 val query = raw.substringAfter(' ').trim()
                 if (query.isBlank()) reply("عبارت جستجو را هم بگو.")
-                else {
-                    val url = "https://www.google.com/search?q=" + Uri.encode(query)
-                    openSettings("جستجوی اینترنتی", Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                }
+                else openSettings("جستجوی اینترنتی", Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query))))
             }
             text.contains("مرورگر") || text.contains("اینترنت") -> openSettings("مرورگر اینترنت", Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com")))
-            text.contains("کمک") || text.contains("چه کار") -> reply("می‌تونم ساعت و تاریخ و شارژ باتری رو بگم، جستجوی اینترنتی انجام بدم و تنظیمات وای‌فای، بلوتوث و گوشی رو باز کنم. قابلیت‌های هوشمندتر در حال توسعه‌اند.")
-            else -> reply("فرمانت رو شنیدم، اما هنوز برای انجامش مهارت لازم رو ندارم. می‌تونی بگی: تنظیمات رو باز کن، وای‌فای، بلوتوث، دوربین، جستجو یا شارژ باتری.")
+            text.contains("کمک") || text.contains("چه کار") -> reply("می‌تونم گفتگو کنم، ساعت و باتری رو بگم، جستجو کنم و تنظیمات وای‌فای و بلوتوث رو باز کنم.")
+            else -> if (modelReady) askLocalModel(raw) else reply("برای پاسخ هوشمند، اول از دکمه افزودن مدل یک فایل GGUF سازگار وارد کن.")
+        }
+    }
+
+    private fun askLocalModel(userText: String) {
+        if (aiBusy) {
+            reply("هنوز دارم پاسخ قبلی رو آماده می‌کنم؛ چند لحظه صبر کن.")
+            return
+        }
+        val engine = localEngine ?: run {
+            reply("موتور هوش مصنوعی در دسترس نیست.")
+            return
+        }
+        aiBusy = true
+        listenButton.isEnabled = false
+        statusText.text = "جارویس در حال فکر کردن است..."
+        answerText.text = "در حال تولید پاسخ روی گوشی..."
+        thread(name = "jarvis-inference") {
+            val prompt = buildString {
+                append("You are JARVIS, a helpful Persian-speaking Android assistant. Reply naturally in Persian. Be accurate and concise. Do not claim to perform device actions unless the app actually did them.\n")
+                conversation.takeLast(8).forEach { (question, answer) ->
+                    append("User: ").append(question).append("\nAssistant: ").append(answer).append("\n")
+                }
+                append("User: ").append(userText).append("\nAssistant:")
+            }
+            val result = try {
+                engine.generate(prompt, 220).trim()
+            } catch (e: Exception) {
+                e.message ?: "در اجرای مدل خطایی رخ داد."
+            }
+            runOnUiThread {
+                aiBusy = false
+                listenButton.isEnabled = true
+                if (result.isNotBlank()) {
+                    conversation.add(userText to result)
+                    if (conversation.size > 8) conversation.removeAt(0)
+                    reply(result)
+                } else reply("مدل پاسخ خالی برگرداند. دوباره تلاش کن.")
+            }
         }
     }
 
@@ -238,11 +312,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun speak(message: String) {
+        if (ttsReady) textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+    }
+
     private fun reply(message: String) {
         statusText.text = "JARVIS آماده است"
         answerText.text = message
         listenButton.isEnabled = true
-        if (ttsReady) textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+        speak(message)
     }
 
     override fun onInit(status: Int) {
@@ -265,6 +343,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         speechRecognizer?.destroy()
         textToSpeech?.stop()
         textToSpeech?.shutdown()
+        try { localEngine?.release() } catch (_: Exception) {}
         super.onDestroy()
     }
 
