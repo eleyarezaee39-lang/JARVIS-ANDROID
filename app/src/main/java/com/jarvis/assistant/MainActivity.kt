@@ -24,6 +24,8 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.concurrent.thread
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
@@ -42,6 +44,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var localEngine: LocalLlamaEngine? = null
     private var modelReady = false
+    private var speechLanguageTag = "fa-IR"
     private var aiBusy = false
     private val conversation = ArrayList<Pair<String, String>>()
 
@@ -87,12 +90,38 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
 
     private fun restoreAvatar() {
-        val female = getSharedPreferences("jarvis_settings", MODE_PRIVATE).getBoolean("female_avatar", false)
+        val prefs = getSharedPreferences("jarvis_settings", MODE_PRIVATE)
+        val female = prefs.getBoolean("female_avatar", false)
         avatarText.text = if (female) "👩🏻‍🚀" else "👨🏻‍🚀"
+        speechLanguageTag = prefs.getString("speech_language_tag", "fa-IR") ?: "fa-IR"
+        restoreConversation()
+    }
+
+    private fun restoreConversation() {
+        conversation.clear()
+        val raw = getSharedPreferences("jarvis_settings", MODE_PRIVATE).getString("conversation_history", "[]") ?: "[]"
+        try {
+            val saved = JSONArray(raw)
+            for (i in 0 until minOf(saved.length(), 8)) {
+                val item = saved.optJSONObject(i) ?: continue
+                conversation.add(item.optString("q") to item.optString("a"))
+            }
+        } catch (_: Exception) {
+            conversation.clear()
+        }
+    }
+
+    private fun saveConversation() {
+        val saved = JSONArray()
+        conversation.takeLast(8).forEach { (question, answer) ->
+            saved.put(JSONObject().put("q", question).put("a", answer))
+        }
+        getSharedPreferences("jarvis_settings", MODE_PRIVATE).edit()
+            .putString("conversation_history", saved.toString()).apply()
     }
 
     private fun showJarvisSettings() {
-        val items = arrayOf("انتخاب آواتار زن یا مرد", "زبان گفتار فارسی / English", "سرعت گفتار", "پاک‌کردن حافظه گفتگوی فعلی", "توقف فوری صدا")
+        val items = arrayOf("انتخاب آواتار زن یا مرد", "انتخاب زبان گفتار", "سرعت گفتار", "پاک‌کردن حافظه گفتگو", "توقف فوری صدا")
         AlertDialog.Builder(this).setTitle("تنظیمات JARVIS").setItems(items) { _, index ->
             when (index) {
                 0 -> AlertDialog.Builder(this).setTitle("انتخاب ظاهر دستیار")
@@ -102,13 +131,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         avatarText.text = if (female) "👩🏻‍🚀" else "👨🏻‍🚀"
                         dialog.dismiss()
                     }.setNegativeButton("بستن", null).show()
-                1 -> AlertDialog.Builder(this).setTitle("زبان گفتار")
-                    .setItems(arrayOf("فارسی", "English")) { _, choice ->
-                        val locale = if (choice == 0) Locale("fa", "IR") else Locale.US
-                        val result = textToSpeech?.setLanguage(locale)
-                        getSharedPreferences("jarvis_settings", MODE_PRIVATE).edit().putString("speech_language", if (choice == 0) "fa" else "en").apply()
-                        subtitleText.text = if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) "زبان انتخابی در موتور گفتار گوشی نصب نیست." else "زبان گفتار تغییر کرد."
-                    }.setNegativeButton("لغو", null).show()
+                1 -> {
+                    val languages = arrayOf(
+                        "فارسی" to "fa-IR", "English" to "en-US", "العربية" to "ar-SA",
+                        "Türkçe" to "tr-TR", "Deutsch" to "de-DE", "Français" to "fr-FR",
+                        "Español" to "es-ES", "Русский" to "ru-RU", "中文" to "zh-CN",
+                        "हिन्दी" to "hi-IN"
+                    )
+                    val selected = languages.indexOfFirst { it.second == speechLanguageTag }.coerceAtLeast(0)
+                    AlertDialog.Builder(this).setTitle("زبان گفتار")
+                        .setSingleChoiceItems(languages.map { it.first }.toTypedArray(), selected) { dialog, choice ->
+                            speechLanguageTag = languages[choice].second
+                            getSharedPreferences("jarvis_settings", MODE_PRIVATE).edit()
+                                .putString("speech_language_tag", speechLanguageTag).apply()
+                            applySpeechPreferences()
+                            subtitleText.text = "زبان انتخاب شد؛ پشتیبانی نهایی به موتور گفتار گوشی بستگی دارد."
+                            dialog.dismiss()
+                        }.setNegativeButton("لغو", null).show()
+                }
                 2 -> AlertDialog.Builder(this).setTitle("سرعت گفتار")
                     .setItems(arrayOf("آهسته", "عادی", "سریع")) { _, choice ->
                         val rate = when (choice) { 0 -> 0.85f; 2 -> 1.2f; else -> 1.0f }
@@ -116,7 +156,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         getSharedPreferences("jarvis_settings", MODE_PRIVATE).edit().putFloat("speech_rate", rate).apply()
                     }.setNegativeButton("لغو", null).show()
                 3 -> AlertDialog.Builder(this).setMessage("تاریخچه گفتگوی فعلی پاک شود؟")
-                    .setPositiveButton("پاک کن") { _, _ -> conversation.clear(); answerText.text = "حافظه گفتگوی فعلی پاک شد." }
+                    .setPositiveButton("پاک کن") { _, _ ->
+                        conversation.clear()
+                        saveConversation()
+                        answerText.text = "حافظه گفتگوی فعلی پاک شد."
+                    }
                     .setNegativeButton("لغو", null).show()
                 4 -> { speechRecognizer?.cancel(); textToSpeech?.stop(); statusText.text = "⏹  صوت متوقف شد" }
             }
@@ -284,8 +328,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             })
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguageTag)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguageTag)
                 putExtra(RecognizerIntent.EXTRA_PROMPT, "فرمانت را بگو")
             }
             listenButton.isEnabled = false
@@ -337,7 +381,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         answerText.text = "در حال تولید پاسخ روی گوشی..."
         thread(name = "jarvis-inference") {
             val prompt = buildString {
-                append("You are JARVIS, a helpful Persian-speaking Android assistant. Reply naturally in Persian. Be accurate and concise. Do not claim to perform device actions unless the app actually did them.\n")
+                append("You are JARVIS, a capable multilingual personal AI assistant running on Android. Understand and respond naturally in the same language as the user's latest message. Support Persian, English, Arabic, Turkish, German, French, Spanish, Russian, Chinese and Hindi when the model supports them. Be thoughtful, accurate, conversational and useful. Explain uncertainty instead of inventing facts. You may plan and explain actions, but never claim a phone action happened unless the Android app confirms it. Never request passwords or secrets. Ask for explicit confirmation before sensitive actions.\n")
                 conversation.takeLast(8).forEach { (question, answer) ->
                     append("User: ").append(question).append("\nAssistant: ").append(answer).append("\n")
                 }
@@ -355,6 +399,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (result.isNotBlank()) {
                     conversation.add(userText to result)
                     if (conversation.size > 8) conversation.removeAt(0)
+                    saveConversation()
                     reply(result)
                 } else reply("مدل پاسخ خالی برگرداند. دوباره تلاش کن.")
             }
@@ -383,14 +428,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         speak(message)
     }
 
+    private fun applySpeechPreferences() {
+        val prefs = getSharedPreferences("jarvis_settings", MODE_PRIVATE)
+        val rate = prefs.getFloat("speech_rate", 1.0f)
+        textToSpeech?.setSpeechRate(rate)
+        val result = textToSpeech?.setLanguage(Locale.forLanguageTag(speechLanguageTag))
+        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            subtitleText.text = "صدای این زبان روی موتور گفتار گوشی نصب یا پشتیبانی نمی‌شود."
+        }
+    }
+
     override fun onInit(status: Int) {
         ttsReady = status == TextToSpeech.SUCCESS
-        if (ttsReady) {
-            val result = textToSpeech?.setLanguage(Locale("fa", "IR"))
-            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                subtitleText.text = "برای صدای فارسی، موتور گفتار فارسی گوشی را فعال کن."
-            }
-        }
+        if (ttsReady) applySpeechPreferences()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
