@@ -1,6 +1,6 @@
 # JARVIS-ANDROID
 
-A Persian-first Android assistant for Honor 90 Lite and compatible ARM64 Android devices.
+A multilingual Android assistant targeting modern Android devices with ARM64 or x86_64 processors. Device coverage and performance still require physical-device testing.
 
 ## Project direction
 
@@ -8,10 +8,11 @@ JARVIS is designed to be free-first: local inference, no subscription, and no pa
 
 ## Implemented in the current development branch
 
-- Persian speech input through Android SpeechRecognizer and spoken replies through Android TextToSpeech (language support depends on installed Android services).
+- Selectable speech recognition and text-to-speech languages: Persian, English, Arabic, Turkish, German, French, Spanish, Russian, Chinese and Hindi (actual availability depends on the device's installed speech services).
+- Saved speech language, speech rate, avatar preference, and the latest eight conversation turns across app restarts.
 - Basic device skills: time/date, battery, Wi-Fi/Bluetooth/system settings, camera intent, and web search.
 - Manual import of a GGUF model into app-private storage, with file signature validation.
-- Native Android JNI bridge to the open-source llama.cpp runtime, configured for ARM64 CPU inference.
+- Native Android JNI bridge to the open-source llama.cpp runtime, built for ARM64 and x86_64 CPU devices; CPU thread count adapts to the available cores.
 - Local prompt generation with a bounded 2K context and token batches sized for mobile memory.
 - Model weights are not bundled in the APK.
 
@@ -21,18 +22,19 @@ JARVIS is designed to be free-first: local inference, no subscription, and no pa
 
 The app currently expects the user to select a compatible GGUF file. Prefer a small instruct/chat model that supports Persian and fits available memory. A 1B–3B quantized model is only an evaluation target for an 8 GB phone, not a guarantee: actual RAM use, speed, heat, battery impact, tokenizer/chat-template behavior, and model quality must be tested on the Honor 90 Lite.
 
-The initial inference bridge uses a simple Persian assistant prompt. Model-specific chat-template handling and a curated model download/catalog are follow-up work. Do not assume every GGUF file is a chat model or that every open-weight model has unrestricted licensing.
+The current inference bridge uses a general multilingual assistant prompt, but does not yet apply each model's native chat template. This can materially reduce answer quality. A curated model download/catalog, model-specific templates, robust tool calling, and expanded skill routing remain follow-up work. Do not assume every GGUF file is a chat model or that every open-weight model has unrestricted licensing.
 
 ## Build
 
-GitHub Actions builds a debug APK for ARM64. The native build requires Android SDK 36, NDK 29.0.13113456, CMake 3.31.6, JDK 17, and Gradle 8.13. The llama.cpp source is pinned as a Git submodule.
+GitHub Actions builds a debug APK containing ARM64 and x86_64 native libraries. The current minimum Android version remains API 33 (Android 13), matching the upstream llama.cpp Android example; older Android versions and 32-bit-only phones are not yet supported. The native build requires Android SDK 36, NDK 29.0.13113456, CMake 3.31.6, JDK 17, and Gradle 8.13. The llama.cpp source is pinned as a Git submodule.
 
 ## Next steps
 
 - Verify the native CI build and fix any NDK/CMake/API incompatibilities.
 - Test model loading and Persian generation on the physical Honor 90 Lite.
 - Add a curated model selector/download flow with size and storage checks.
-- Improve chat-template support, conversation persistence, and inference cancellation.
+- Build a basic compatibility flavor for older Android versions and 32-bit devices, where local llama.cpp inference may be unavailable.
+- Improve chat-template support and inference cancellation (basic conversation persistence is now implemented).
 - Connect the model to a permission-checked skill router; sensitive actions must require confirmation.
 - Add offline wake phrase only with explicit opt-in and a persistent foreground notification.
 - Add optional camera understanding and user-controlled local memory.
