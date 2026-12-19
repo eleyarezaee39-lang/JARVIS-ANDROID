@@ -1,49 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center_horizontal"
-    android:background="#080D12"
-    android:padding="24dp">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="48dp"
-        android:text="J.A.R.V.I.S"
-        android:textColor="#35C6D0"
-        android:textSize="30sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.12" />
-
-    <TextView
-        android:id="@+id/statusText"
+    android:background="#050B14"
+    android:fillViewport="true">
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
-        android:gravity="center"
-        android:text="آماده‌ام. برای صحبت لمس کن."
-        android:textColor="#E7F2F4"
-        android:textSize="18sp" />
-
-    <TextView
-        android:id="@+id/answerText"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:padding="20dp"
-        android:text="سلام! من دستیار هوشمند تو هستم."
-        android:textColor="#B8C9CE"
-        android:textSize="20sp" />
-
-    <Button
-        android:id="@+id/listenButton"
-        android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:layout_marginBottom="28dp"
-        android:text="شروع گفتگو"
-        android:textAllCaps="false"
-        android:textSize="18sp" />
-</LinearLayout>
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:padding="24dp">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="42dp"
+            android:text="J.A.R.V.I.S"
+            android:textColor="#55DDF2"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.18" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="PERSONAL AI SYSTEM"
+            android:textColor="#6B91A8"
+            android:textSize="11sp"
+            android:letterSpacing="0.22" />
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="34dp"
+            android:gravity="center"
+            android:text="سیستم آماده است"
+            android:textColor="#E7F7FF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/answerText"
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:layout_marginTop="22dp"
+            android:background="#101D2B"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="سلام. من جارویس هستم. فرمانت رو بگو."
+            android:textColor="#D3EAF4"
+            android:textSize="20sp" />
+        <TextView
+            android:id="@+id/subtitleText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="آماده دریافت فرمان صوتی فارسی"
+            android:textColor="#78A8BD"
+            android:textSize="13sp" />
+        <Button
+            android:id="@+id/listenButton"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="30dp"
+            android:layout_marginBottom="24dp"
+            android:backgroundTint="#087E9B"
+            android:text="🎙  صحبت با JARVIS"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="فرمان‌ها: ساعت • باتری • وای‌فای • بلوتوث • تنظیمات • دوربین • جستجو"
+            android:textColor="#648397"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
