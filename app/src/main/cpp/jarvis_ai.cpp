@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include <thread>
 #define JLOGE(...) __android_log_print(ANDROID_LOG_ERROR, "JARVIS-AI", __VA_ARGS__)
 static llama_model *g_model=nullptr;
 static llama_context *g_context=nullptr;
@@ -35,7 +36,8 @@ Java_com_jarvis_assistant_LocalLlamaEngine_loadModel(JNIEnv *env,jobject,jstring
  env->ReleaseStringUTFChars(jpath,path);
  if(!g_model)return env->NewStringUTF("مدل بارگذاری نشد؛ سازگاری فایل و فضای آزاد را بررسی کن.");
  llama_context_params cp=llama_context_default_params();
- cp.n_ctx=2048;cp.n_batch=128;cp.n_ubatch=128;cp.n_threads=4;cp.n_threads_batch=4;cp.no_perf=true;
+ unsigned int cores=std::thread::hardware_concurrency();int threads=cores==0?2:std::max(1,std::min(4,(int)cores));
+ cp.n_ctx=2048;cp.n_batch=128;cp.n_ubatch=128;cp.n_threads=threads;cp.n_threads_batch=threads;cp.no_perf=true;
  g_context=llama_init_from_model(g_model,cp);
  if(!g_context){clear_runtime();return env->NewStringUTF("ساخت حافظه پردازش مدل ناموفق بود؛ مدل سبک‌تری امتحان کن.");}
  g_vocab=llama_model_get_vocab(g_model);
@@ -62,7 +64,7 @@ Java_com_jarvis_assistant_LocalLlamaEngine_generate(JNIEnv *env,jobject,jstring 
   if(llama_process(g_context,LLAMA_PROCESS_TYPE_DECODE,g_batch)!=0)return env->NewStringUTF("پردازش متن توسط مدل ناموفق بود.");
   g_position+=n;
  }
- std::string answer;int limit=std::max(1,std::min((int)max_tokens,256));
+ std::string answer;int limit=std::max(1,std::min((int)max_tokens,512));
  for(int i=0;i<limit;++i){
   llama_token t=llama_sampler_sample(g_sampler,g_context,-1);if(llama_vocab_is_eog(g_vocab,t))break;
   llama_sampler_accept(g_sampler,t);char piece[512];int n=llama_token_to_piece(g_vocab,t,piece,sizeof(piece),0,true);
