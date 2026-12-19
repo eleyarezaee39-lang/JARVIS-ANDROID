@@ -1,46 +1,28 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
- android:layout_width="match_parent" android:layout_height="match_parent"
- android:background="#040A13" android:fillViewport="true">
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-  android:orientation="vertical" android:padding="20dp">
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-   android:layout_marginTop="24dp" android:gravity="center" android:text="J.A.R.V.I.S"
-   android:textColor="#55DDF2" android:textSize="32sp" android:textStyle="bold" android:letterSpacing="0.2"/>
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-   android:gravity="center" android:layout_marginTop="4dp" android:text="PERSONAL AI • SYSTEM ONLINE"
-   android:textColor="#6D91A8" android:textSize="11sp" android:letterSpacing="0.18"/>
-  <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content"
-   android:layout_marginTop="28dp" android:gravity="center" android:text="سیستم آماده است"
-   android:textColor="#8CEBFA" android:textSize="15sp" android:textStyle="bold"/>
-  <TextView android:id="@+id/subtitleText" android:layout_width="match_parent" android:layout_height="wrap_content"
-   android:layout_marginTop="8dp" android:gravity="center" android:text="دستیار فارسی شما"
-   android:textColor="#7798AA" android:textSize="12sp"/>
-  <TextView android:id="@+id/answerText" android:layout_width="match_parent" android:layout_height="260dp"
-   android:layout_marginTop="22dp" android:background="#101E2B" android:gravity="top|start"
-   android:padding="18dp" android:text="سلام! من جارویس هستم.&#10;&#10;می‌تونی فارسی تایپ کنی یا با میکروفون با من صحبت کنی."
-   android:textColor="#E1F5FC" android:textSize="17sp" android:lineSpacingExtra="5dp"/>
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-   android:layout_marginTop="16dp" android:gravity="center_vertical" android:orientation="horizontal">
-   <EditText android:id="@+id/messageInput" android:layout_width="0dp" android:layout_height="56dp"
-    android:layout_weight="1" android:background="#142838" android:hint="پیامت رو فارسی بنویس..."
-    android:inputType="textMultiLine|textCapSentences" android:maxLines="3" android:paddingStart="14dp"
-    android:paddingEnd="14dp" android:textColor="#FFFFFF" android:textColorHint="#83A5B5" android:textSize="15sp"/>
-   <Button android:id="@+id/sendButton" android:layout_width="wrap_content" android:layout_height="56dp"
-    android:layout_marginStart="8dp" android:backgroundTint="#087E9B" android:text="ارسال"
-    android:textAllCaps="false" android:textColor="#FFFFFF"/>
-  </LinearLayout>
-  <Button android:id="@+id/listenButton" android:layout_width="match_parent" android:layout_height="62dp"
-   android:layout_marginTop="12dp" android:backgroundTint="#087E9B" android:text="🎙  صحبت با JARVIS"
-   android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="17sp"/>
-  <Button android:id="@+id/modelButton" android:layout_width="match_parent" android:layout_height="52dp"
-   android:layout_marginTop="18dp" android:backgroundTint="#174B61" android:text="📦  افزودن مدل هوش مصنوعی (GGUF)"
-   android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="14sp"/>
-  <TextView android:id="@+id/modelText" android:layout_width="match_parent" android:layout_height="wrap_content"
-   android:layout_marginTop="8dp" android:gravity="center" android:text="هنوز مدلی وارد نشده است"
-   android:textColor="#78A8BD" android:textSize="11sp"/>
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-   android:layout_marginTop="18dp" android:gravity="center" android:text="JARVIS • SECURE PERSONAL AI"
-   android:textColor="#456579" android:textSize="10sp" android:letterSpacing="0.12"/>
- </LinearLayout>
-</ScrollView>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#030812" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="J.A.R.V.I.S" android:textColor="#9CEEFF" android:textSize="27sp" android:textStyle="bold" android:letterSpacing="0.16"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TACTICAL INTELLIGENCE • MOBILE" android:textColor="#547F99" android:textSize="9sp" android:letterSpacing="0.12"/>
+</LinearLayout>
+<Button android:id="@+id/settingsButton" android:layout_width="wrap_content" android:layout_height="46dp" android:backgroundTint="#10283B" android:text="⚙ تنظیمات" android:textAllCaps="false" android:textColor="#BDEFFF"/>
+</LinearLayout>
+<TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:gravity="center" android:text="●  سیستم آماده است" android:textColor="#63E8FF" android:textSize="13sp" android:textStyle="bold"/>
+<TextView android:id="@+id/subtitleText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:gravity="center" android:text="دستیار هوشمند شخصی شما" android:textColor="#7597AA" android:textSize="12sp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:background="#081827" android:gravity="center" android:orientation="vertical" android:padding="18dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="HOLOGRAPHIC AVATAR" android:textColor="#4B9CB9" android:textSize="9sp" android:letterSpacing="0.2"/>
+<TextView android:id="@+id/avatarText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="👨🏻‍🚀" android:textSize="92sp"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="JARVIS • AI CORE" android:textColor="#A6EFFF" android:textSize="13sp" android:textStyle="bold" android:letterSpacing="0.12"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="آماده دریافت فرمان" android:textColor="#6E9DB3" android:textSize="11sp"/>
+</LinearLayout>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="رابط ارتباطی" android:textColor="#9CEEFF" android:textSize="14sp" android:textStyle="bold"/>
+<TextView android:id="@+id/answerText" android:layout_width="match_parent" android:layout_height="190dp" android:layout_marginTop="9dp" android:background="#0B1B2A" android:gravity="top|start" android:padding="16dp" android:text="سلام. من جارویس هستم." android:textColor="#E4F8FF" android:textSize="16sp" android:lineSpacingExtra="5dp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+<EditText android:id="@+id/messageInput" android:layout_width="0dp" android:layout_height="54dp" android:layout_weight="1" android:background="#102638" android:hint="پیامت را بنویس..." android:inputType="textMultiLine|textCapSentences" android:maxLines="3" android:paddingStart="14dp" android:paddingEnd="14dp" android:textColor="#FFFFFF" android:textColorHint="#7193A7" android:textSize="14sp"/>
+<Button android:id="@+id/sendButton" android:layout_width="wrap_content" android:layout_height="54dp" android:layout_marginStart="7dp" android:backgroundTint="#087E9B" android:text="ارسال" android:textAllCaps="false" android:textColor="#FFFFFF"/>
+</LinearLayout>
+<Button android:id="@+id/listenButton" android:layout_width="match_parent" android:layout_height="60dp" android:layout_marginTop="10dp" android:backgroundTint="#087E9B" android:text="🎙  شروع مکالمه صوتی" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="16sp"/>
+<Button android:id="@+id/modelButton" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="10dp" android:backgroundTint="#12364B" android:text="▣  انتخاب مدل هوش مصنوعی (GGUF)" android:textAllCaps="false" android:textColor="#C5F2FF" android:textSize="13sp"/>
+<TextView android:id="@+id/modelText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center" android:text="مدل محلی هنوز انتخاب نشده است" android:textColor="#7197AA" android:textSize="10sp"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:gravity="center" android:text="SECURE • PRIVATE • ON-DEVICE WHEN MODEL IS LOADED" android:textColor="#3D637A" android:textSize="8sp" android:letterSpacing="0.08"/>
+</LinearLayout></ScrollView>
