@@ -58,10 +58,29 @@
             android:textColor="#78A8BD"
             android:textSize="13sp" />
         <Button
+            android:id="@+id/modelButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="22dp"
+            android:backgroundTint="#174B61"
+            android:text="📦  افزودن مدل هوش مصنوعی (GGUF)"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
+        <TextView
+            android:id="@+id/modelText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="هنوز مدلی وارد نشده است"
+            android:textColor="#78A8BD"
+            android:textSize="12sp" />
+        <Button
             android:id="@+id/listenButton"
             android:layout_width="match_parent"
             android:layout_height="64dp"
-            android:layout_marginTop="30dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="24dp"
             android:backgroundTint="#087E9B"
             android:text="🎙  صحبت با JARVIS"
