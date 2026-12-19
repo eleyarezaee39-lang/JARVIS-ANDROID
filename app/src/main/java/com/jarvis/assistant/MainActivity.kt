@@ -14,6 +14,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -30,6 +31,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var listenButton: Button
     private lateinit var modelButton: Button
     private lateinit var modelText: TextView
+    private lateinit var messageInput: EditText
+    private lateinit var sendButton: Button
     private lateinit var subtitleText: TextView
     private var speechRecognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
@@ -48,6 +51,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         modelButton = findViewById(R.id.modelButton)
         modelText = findViewById(R.id.modelText)
         subtitleText = findViewById(R.id.subtitleText)
+        messageInput = findViewById(R.id.messageInput)
+        sendButton = findViewById(R.id.sendButton)
         textToSpeech = TextToSpeech(this, this)
 
         try {
@@ -61,6 +66,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         listenButton.setOnClickListener { checkPermissionAndListen() }
+        sendButton.setOnClickListener {
+            val message = messageInput.text.toString().trim()
+            if (message.isNotEmpty()) {
+                messageInput.text.clear()
+                subtitleText.text = "پیام متنی دریافت شد"
+                handleCommand(message)
+            }
+        }
         modelButton.setOnClickListener { chooseLocalModel() }
         refreshModelStatus()
     }
@@ -274,6 +287,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         aiBusy = true
         listenButton.isEnabled = false
+        sendButton.isEnabled = false
         statusText.text = "جارویس در حال فکر کردن است..."
         answerText.text = "در حال تولید پاسخ روی گوشی..."
         thread(name = "jarvis-inference") {
@@ -292,6 +306,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             runOnUiThread {
                 aiBusy = false
                 listenButton.isEnabled = true
+                sendButton.isEnabled = true
                 if (result.isNotBlank()) {
                     conversation.add(userText to result)
                     if (conversation.size > 8) conversation.removeAt(0)
