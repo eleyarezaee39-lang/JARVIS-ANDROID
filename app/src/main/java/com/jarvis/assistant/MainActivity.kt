@@ -4,9 +4,11 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -15,6 +17,8 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -23,6 +27,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var statusText: TextView
     private lateinit var answerText: TextView
     private lateinit var listenButton: Button
+    private lateinit var modelButton: Button
+    private lateinit var modelText: TextView
     private lateinit var subtitleText: TextView
     private var speechRecognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
@@ -34,9 +40,111 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         statusText = findViewById(R.id.statusText)
         answerText = findViewById(R.id.answerText)
         listenButton = findViewById(R.id.listenButton)
+        modelButton = findViewById(R.id.modelButton)
+        modelText = findViewById(R.id.modelText)
         subtitleText = findViewById(R.id.subtitleText)
         textToSpeech = TextToSpeech(this, this)
         listenButton.setOnClickListener { checkPermissionAndListen() }
+        modelButton.setOnClickListener { chooseLocalModel() }
+        refreshModelStatus()
+    }
+
+    private fun chooseLocalModel() {
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        try {
+            startActivityForResult(picker, REQUEST_MODEL)
+        } catch (_: Exception) {
+            reply("انتخاب‌گر فایل روی این گوشی در دسترس نیست.")
+        }
+    }
+
+    @Deprecated("Handled for compatibility with the current Activity base class")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_MODEL || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        statusText.text = "در حال بررسی فایل مدل..."
+        modelButton.isEnabled = false
+
+        Thread {
+            var imported: File? = null
+            var error: String? = null
+            try {
+                val displayName = queryDisplayName(uri) ?: "jarvis-model.gguf"
+                if (!displayName.lowercase(Locale.ROOT).endsWith(".gguf")) {
+                    throw IllegalArgumentException("فایل انتخاب‌شده پسوند GGUF ندارد.")
+                }
+                val modelsDir = File(filesDir, "models").apply { mkdirs() }
+                val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                var target = File(modelsDir, safeName)
+                if (target.exists()) target = File(modelsDir, "${target.nameWithoutExtension}-${System.currentTimeMillis()}.gguf")
+                val temp = File(modelsDir, "${target.name}.part")
+
+                contentResolver.openInputStream(uri).use { input ->
+                    requireNotNull(input) { "امکان خواندن فایل انتخاب‌شده وجود ندارد." }
+                    FileOutputStream(temp).use { output ->
+                        val header = ByteArray(4)
+                        var read = 0
+                        while (read < 4) {
+                            val count = input.read(header, read, 4 - read)
+                            if (count < 0) break
+                            read += count
+                        }
+                        if (read != 4 || String(header, Charsets.US_ASCII) != "GGUF") {
+                            throw IllegalArgumentException("این فایل یک مدل معتبر GGUF نیست.")
+                        }
+                        output.write(header)
+                        input.copyTo(output)
+                    }
+                }
+                if (!temp.renameTo(target)) {
+                    temp.copyTo(target, overwrite = true)
+                    temp.delete()
+                }
+                imported = target
+            } catch (e: Exception) {
+                error = e.message ?: "وارد کردن مدل ناموفق بود."
+            }
+
+            runOnUiThread {
+                modelButton.isEnabled = true
+                if (imported != null) {
+                    modelText.text = "مدل ذخیره شد: ${imported!!.name} (${formatBytes(imported!!.length())})"
+                    statusText.text = "فایل مدل آماده است"
+                    answerText.text = "مدل به حافظه خصوصی برنامه منتقل شد. اتصال موتور اجرای مدل در مرحله بعد انجام می‌شود."
+                } else {
+                    statusText.text = "ورود مدل انجام نشد"
+                    answerText.text = error ?: "خطای ناشناخته"
+                }
+            }
+        }.start()
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        var cursor: Cursor? = null
+        return try {
+            cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            if (cursor != null && cursor.moveToFirst()) {
+                cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
+            } else null
+        } finally {
+            cursor?.close()
+        }
+    }
+
+    private fun refreshModelStatus() {
+        val modelsDir = File(filesDir, "models")
+        val model = modelsDir.listFiles()?.firstOrNull { it.isFile && it.extension.equals("gguf", true) }
+        modelText.text = if (model == null) "هنوز مدلی وارد نشده است" else "مدل ذخیره‌شده: ${model.name} (${formatBytes(model.length())})"
+    }
+
+    private fun formatBytes(bytes: Long): String = when {
+        bytes >= 1024L * 1024 * 1024 -> String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024 * 1024))
+        bytes >= 1024L * 1024 -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024))
+        else -> "$bytes bytes"
     }
 
     private fun checkPermissionAndListen() {
@@ -160,5 +268,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 
-    companion object { private const val REQUEST_AUDIO = 1001 }
+    companion object {
+        private const val REQUEST_AUDIO = 1001
+        private const val REQUEST_MODEL = 1002
+    }
 }
