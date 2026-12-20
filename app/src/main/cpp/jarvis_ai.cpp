@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include <utility>
 #include <thread>
 #define JLOGE(...) __android_log_print(ANDROID_LOG_ERROR, "JARVIS-AI", __VA_ARGS__)
 static llama_model *g_model=nullptr;
