@@ -51,6 +51,51 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_jarvis_assistant_LocalLlamaEngine_generate(JNIEnv *env,jobject,jstring jprompt,jint max_tokens){
  if(!g_model||!g_context||!g_vocab||!g_batch||!g_sampler)return env->NewStringUTF("ابتدا یک مدل GGUF را بارگذاری کن.");
  const char *pc=env->GetStringUTFChars(jprompt,nullptr);std::string prompt(pc);env->ReleaseStringUTFChars(jprompt,pc);
+ const std::string chatPrefix="JARVIS_CHAT_V1\\n";
+ if(prompt.rfind(chatPrefix,0)==0){
+  std::vector<std::pair<std::string,std::string>> owned;
+  size_t offset=chatPrefix.size();
+  while(offset<prompt.size()){
+   size_t roleEnd=prompt.find('\\x1F',offset);
+   if(roleEnd==std::string::npos)break;
+   size_t contentEnd=prompt.find('\\x1E',roleEnd+1);
+   if(contentEnd==std::string::npos)break;
+   owned.emplace_back(prompt.substr(offset,roleEnd-offset),prompt.substr(roleEnd+1,contentEnd-roleEnd-1));
+   offset=contentEnd+1;
+  }
+  if(!owned.empty()){
+   std::vector<llama_chat_message> messages;
+   messages.reserve(owned.size());
+   for(const auto & item:owned)messages.push_back({item.first.c_str(),item.second.c_str()});
+   const char * tmpl=llama_model_chat_template(g_model,nullptr);
+   bool formatted_ok=false;
+   if(tmpl){
+    size_t capacity=std::max((size_t)4096,prompt.size()*4+512);
+    std::vector<char> formatted(capacity);
+    int32_t written=llama_chat_apply_template(tmpl,messages.data(),messages.size(),true,formatted.data(),(int32_t)formatted.size());
+    if(written>0){
+     if((size_t)written>=formatted.size()){
+      formatted.resize((size_t)written+1);
+      written=llama_chat_apply_template(tmpl,messages.data(),messages.size(),true,formatted.data(),(int32_t)formatted.size());
+     }
+     if(written>0&&(size_t)written<formatted.size()){
+      prompt.assign(formatted.data(),(size_t)written);
+      formatted_ok=true;
+     }
+    }
+   }
+   if(!formatted_ok){
+    prompt.clear();
+    for(const auto & item:owned){
+     prompt+=item.first;
+     prompt+=": ";
+     prompt+=item.second;
+     prompt+="\\n";
+    }
+    prompt+="assistant: ";
+   }
+  }
+ }
  int32_t needed=-llama_tokenize(g_vocab,prompt.c_str(),(int32_t)prompt.size(),nullptr,0,true,true);
  if(needed<=0||needed>1800)return env->NewStringUTF("متن گفتگو بیش از ظرفیت فعلی مدل است. گفتگو را کوتاه‌تر کن.");
  std::vector<llama_token> tokens((size_t)needed);
