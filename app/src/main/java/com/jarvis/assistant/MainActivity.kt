@@ -411,11 +411,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         answerText.text = "در حال تولید پاسخ روی گوشی..."
         thread(name = "jarvis-inference") {
             val prompt = buildString {
-                append("You are JARVIS, a capable multilingual personal AI assistant running on Android. Understand and respond naturally in the same language as the user's latest message. Support Persian, English, Arabic, Turkish, German, French, Spanish, Russian, Chinese and Hindi when the model supports them. Be thoughtful, accurate, conversational and useful. Explain uncertainty instead of inventing facts. You may plan and explain actions, but never claim a phone action happened unless the Android app confirms it. Never request passwords or secrets. Ask for explicit confirmation before sensitive actions.\n")
+                append("JARVIS_CHAT_V1\n")
+                append("system").append('\u001F')
+                    .append("You are JARVIS, a capable multilingual personal AI assistant optimized for the user's Honor 90 Lite. Reply naturally in the same language as the latest user message. Support Persian, English, Arabic, Turkish, German, French, Spanish, Russian, Chinese and Hindi when the selected model supports them. Be thoughtful, accurate, conversational and useful. Explain uncertainty instead of inventing facts. Use the conversation history to maintain context. You can explain and plan actions, but never claim a phone action happened unless Android confirms it. Never request passwords or secrets. Ask for explicit confirmation before sensitive actions.")
+                    .append('\u001E')
                 conversation.takeLast(8).forEach { (question, answer) ->
-                    append("User: ").append(question).append("\nAssistant: ").append(answer).append("\n")
+                    append("user").append('\u001F').append(question).append('\u001E')
+                    append("assistant").append('\u001F').append(answer).append('\u001E')
                 }
-                append("User: ").append(userText).append("\nAssistant:")
+                append("user").append('\u001F').append(userText).append('\u001E')
             }
             val result = try {
                 engine.generate(prompt, 384).trim()
