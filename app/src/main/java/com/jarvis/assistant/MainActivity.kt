@@ -278,9 +278,39 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun refreshModelStatus() {
         val modelsDir = File(filesDir, "models")
-        val model = modelsDir.listFiles()?.firstOrNull { it.isFile && it.extension.equals("gguf", true) }
-        modelText.text = if (model == null) "هنوز مدلی وارد نشده است؛ فایل GGUF را انتخاب کن."
-        else "مدل ذخیره‌شده: ${model.name} (${formatBytes(model.length())})؛ برای فعال‌سازی دوباره انتخابش کن."
+        val model = modelsDir.listFiles()
+            ?.filter { it.isFile && it.extension.equals("gguf", true) }
+            ?.maxByOrNull { it.lastModified() }
+        if (model == null) {
+            modelText.text = "هنوز مدلی وارد نشده است؛ فایل GGUF را انتخاب کن."
+            return
+        }
+        modelText.text = "مدل ذخیره‌شده: ${model.name} (${formatBytes(model.length())})"
+        val engine = localEngine ?: return
+        modelButton.isEnabled = false
+        statusText.text = "در حال فعال‌سازی مدل ذخیره‌شده..."
+        thread(name = "jarvis-model-restore") {
+            val result = try {
+                engine.loadModel(model.absolutePath)
+            } catch (e: Exception) {
+                e.message ?: "فعال‌سازی مدل ذخیره‌شده ناموفق بود."
+            } catch (e: UnsatisfiedLinkError) {
+                "کتابخانه موتور محلی در دسترس نیست."
+            }
+            runOnUiThread {
+                modelButton.isEnabled = true
+                if (result == "OK") {
+                    modelReady = true
+                    modelText.text = "مدل فعال: ${model.name} (${formatBytes(model.length())})"
+                    statusText.text = "هوش مصنوعی محلی آماده است"
+                    answerText.text = "مدل ذخیره‌شده به‌صورت خودکار فعال شد. آماده گفتگو هستم."
+                } else {
+                    modelReady = false
+                    statusText.text = "فعال‌سازی خودکار مدل انجام نشد"
+                    answerText.text = result
+                }
+            }
+        }
     }
 
     private fun formatBytes(bytes: Long): String = when {
@@ -388,7 +418,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 append("User: ").append(userText).append("\nAssistant:")
             }
             val result = try {
-                engine.generate(prompt, 220).trim()
+                engine.generate(prompt, 384).trim()
             } catch (e: Exception) {
                 e.message ?: "در اجرای مدل خطایی رخ داد."
             }
