@@ -13,7 +13,9 @@ JARVIS is designed to be free-first: local inference, no subscription, and no pa
 - Basic device skills: time/date, battery, Wi-Fi/Bluetooth/system settings, camera intent, and web search.
 - Manual import of a GGUF model into app-private storage, with file signature validation.
 - Native Android JNI bridge to the open-source llama.cpp runtime, built for ARM64 CPU inference on the Honor 90 Lite; CPU thread count adapts to the available cores.
+- Model-native chat-template formatting using each GGUF model's embedded default template when supported, with a plain-text fallback.
 - Local prompt generation with a bounded 2K context and token batches sized for mobile memory.
+- Automatic activation of the most recently imported GGUF model on app startup.
 - Model weights are not bundled in the APK.
 
 **Build verification is pending for the native llama.cpp integration.** A successful previous APK build predates this native runtime commit. The current Actions run must pass before this revision can be called installable.
@@ -34,7 +36,7 @@ GitHub Actions builds a debug APK for ARM64 only, targeting the Honor 90 Lite. T
 - Test model loading and Persian generation on the physical Honor 90 Lite.
 - Add a curated model selector/download flow with size and storage checks.
 - Tune memory use, thermal behavior, CPU threading, audio, and local model settings specifically on the Honor 90 Lite.
-- Improve chat-template support and inference cancellation (basic conversation persistence is now implemented).
+- Test model-native chat-template behavior across recommended GGUF files and improve inference cancellation (basic conversation persistence is now implemented).
 - Connect the model to a permission-checked skill router; sensitive actions must require confirmation.
 - Add offline wake phrase only with explicit opt-in and a persistent foreground notification.
 - Add optional camera understanding and user-controlled local memory.
